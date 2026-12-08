@@ -23,15 +23,15 @@ function bilinear(px, u, v) {
 }
 
 // يبني المجسم: أرض بتضاريس + قاعدة، ويرجع أدوات التحكم
-export async function buildMap(base = '') {
+export async function buildMap(base = '', { segX = SEG_X, segY = SEG_Y } = {}) {
   const [hp, ids, names] = await Promise.all([pixels(base + 'data/height.png'), pixels(base + 'data/ids.png'),
     fetch(base + 'data/ids.json').then(r => r.json())]);
   const group = new THREE.Group();
-  const geo = new THREE.PlaneGeometry(MAP_W, MAP_D, SEG_X, SEG_Y); geo.rotateX(-Math.PI / 2);
+  const geo = new THREE.PlaneGeometry(MAP_W, MAP_D, segX, segY); geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position, raw = new Float32Array(pos.count);
-  for (let j = 0; j <= SEG_Y; j++) for (let i = 0; i <= SEG_X; i++) {
-    const k = j * (SEG_X + 1) + i, u = i / SEG_X, v = j / SEG_Y;
-    const edge = Math.min(i, SEG_X - i, j, SEG_Y - j), fade = Math.min(1, edge / 4);
+  for (let j = 0; j <= segY; j++) for (let i = 0; i <= segX; i++) {
+    const k = j * (segX + 1) + i, u = i / segX, v = j / segY;
+    const edge = Math.min(i, segX - i, j, segY - j), fade = Math.min(1, edge / 4);
     raw[k] = bilinear(hp, u, v) / 255 * 4500 * fade;
   }
   const loader = new THREE.TextureLoader(), texCache = {};

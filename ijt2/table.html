@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
+<title>ضعها على طاولتك — خريطة العالم العربي</title>
+<meta name="claude:search" content="واقع معزز بدون ورقة: يضع الطالب خريطة العالم العربي المجسمة فوق طاولته بكاميرا الموبايل، ويختار طبقة التضاريس أو الدول أو المناخ أو المياه.">
+<link rel="stylesheet" href="fonts.css">
+<script type="module" src="lib/model-viewer.min.js"></script>
+<style>
+:root{--c1:#0369a1;--dk:#0c3b5e;--bd:#b3e2f3;--bg:#ecf8fd;--gold:#f6c445}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:500 16px/1.7 Taj,sans-serif;background:#f3f7fa;color:#1c2333}
+.top{position:sticky;top:0;z-index:5;background:linear-gradient(150deg,var(--dk),var(--c1));color:#fff;box-shadow:0 2px 0 var(--gold)}
+.top .in{max-width:860px;margin:auto;display:flex;align-items:center;gap:10px;padding:8px 12px}
+.top b{flex:1;font:800 14px Kufi}.top a{color:#fff;text-decoration:none;font:700 13.5px Taj;border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:6px 12px}
+main{max-width:860px;margin:auto;padding:12px}
+model-viewer{width:100%;height:min(62vh,560px);background:radial-gradient(90% 80% at 50% 30%,#fff,#dbe8f2);border-radius:20px;--poster-color:transparent}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:10px 0}
+.tabs button{flex:none;font:700 14px Taj;border:1.5px solid var(--bd);background:var(--bg);color:var(--dk);border-radius:999px;padding:8px 14px;min-height:42px;cursor:pointer}
+.tabs button.on{background:var(--c1);color:#fff;border-color:var(--c1)}
+.arb{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);font:800 16px Taj;color:#3b2a00;background:var(--gold);border:0;border-radius:999px;padding:12px 22px;min-height:50px;box-shadow:0 6px 16px rgba(0,0,0,.25);white-space:nowrap}
+.steps{display:grid;gap:8px;margin-top:6px}
+.steps div{background:#fff;border-radius:14px;padding:10px 12px;border-right:4px solid var(--c1);font-size:15px}
+.steps b{font:800 15px Kufi;color:var(--dk)}
+.load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 15px Taj;color:var(--dk)}
+.noar{display:none;margin-top:8px;background:#fffbea;border:1px solid #f6e4a6;border-radius:12px;padding:8px 12px;font:600 14.5px Taj}
+</style></head><body>
+<header class="top"><div class="in"><b>ضعها على طاولتك · واقع معزز</b><a href="index.html#p4">↩ الملزمة</a></div></header>
+<main>
+<model-viewer id="mv" src="models/relief.glb" alt="خريطة العالم العربي المجسمة" ar ar-modes="webxr scene-viewer quick-look" ar-placement="floor" ar-scale="auto"
+ camera-controls touch-action="pan-y" shadow-intensity="1" exposure="1" tone-mapping="neutral" camera-orbit="0deg 50deg 72%" interaction-prompt="none">
+  <button slot="ar-button" class="arb">📱 ضعها على طاولتك</button>
+  <div slot="progress-bar" class="load" id="ld">جارٍ تحميل المجسّم…</div>
+</model-viewer>
+<div class="tabs" id="tabs">
+  <button data-l="relief" class="on">التضاريس</button><button data-l="political">الموقع والدول</button><button data-l="climate">الأقاليم المناخية</button><button data-l="water">الموارد المائية</button>
+</div>
+<p class="noar" id="noar">جهازك أو متصفحك لا يدعم وضع الطاولة. تقدر تدوّر المجسّم وتكبّره هنا بإصبعك، أو تستعمل الواقع المعزز على صفحة الخريطة المطبوعة.</p>
+<div class="steps">
+  <div><b>١. اضغط «ضعها على طاولتك»</b><br>واسمح للمتصفح باستعمال الكاميرا.</div>
+  <div><b>٢. حرّك الموبايل ببطء فوق الطاولة</b><br>حتى يتعرّف على سطحها، فتنزل الخريطة عليها.</div>
+  <div><b>٣. دُر حولها وقرّب منها</b><br>باصبعين تكبّرها أو تصغّرها، وبإصبع واحد تحرّكها على الطاولة.</div>
+</div>
+</main>
+<script type="module">
+{
+const mv = document.getElementById('mv'), tabs = document.getElementById('tabs');
+const L = ['relief', 'political', 'climate', 'water'];
+function set(l) { if (!L.includes(l)) l = 'relief'; mv.src = 'models/' + l + '.glb'; tabs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.l === l)); }
+tabs.onclick = e => { const b = e.target.closest('button'); if (b) { set(b.dataset.l); history.replaceState(null, '', '#' + b.dataset.l); } };
+set(location.hash.slice(1));
+mv.addEventListener('load', () => { const ld = document.getElementById('ld'); if (ld) ld.style.display = 'none'; window.__ready = true; });
+mv.addEventListener('ar-status', e => { if (e.detail.status === 'failed') document.getElementById('noar').style.display = 'block'; });
+setTimeout(() => { if (!mv.canActivateAR) document.getElementById('noar').style.display = 'block'; }, 2500);
+}
+</script>
+</body></html>

@@ -113,3 +113,8 @@ quiz();
 $('#qreset').onclick = quiz;
 $('#quizb').onclick = () => $('#quiz').scrollIntoView({ behavior: 'smooth' });
 }
+
+// شارة إنجاز الأنشطة
+document.querySelectorAll('.ab-done').forEach(el => {
+  try { const v = JSON.parse(localStorage.getItem('act-' + el.dataset.id) || 'null'); if (v && v.total) el.textContent = `✓ أفضل نتيجة ${v.best}/${v.total}`; } catch {}
+});
