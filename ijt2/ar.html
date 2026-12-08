@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><link rel="icon" href="data:,">
+<title>الواقع المعزز — خريطة العالم العربي</title>
+<meta name="claude:search" content="صفحة واقع معزز لملزمة الاجتماعيات: توجّه كاميرا الموبايل على صفحة الخريطة المطبوعة فتظهر خريطة العالم العربي مجسّمة فوق الورقة، مع أزرار للطبقات والمبالغة الرأسية والتدوير.">
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="viewer.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
+<style>
+:root{--c1:#0369a1;--dk:#0c3b5e;--gold2:#f6c445}
+*{box-sizing:border-box;margin:0;padding:0}[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:#000;font-family:Taj,sans-serif}
+#ar{position:fixed;inset:0}
+#ar video{object-fit:cover}
+.mlabels{z-index:3}
+.hud{position:fixed;left:0;right:0;bottom:0;z-index:10;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(5,20,35,.82) 30%)}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.tabs button,.row button{flex:none;font:700 14px Taj;border:1.5px solid rgba(255,255,255,.45);background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:8px 14px;min-height:42px}
+.tabs button.on{background:var(--gold2);color:#3b2a00;border-color:#ffe9a8}
+.row{display:flex;align-items:center;gap:10px;margin-top:8px;color:#fff;font:700 13.5px Taj}
+.row input{flex:1;accent-color:var(--gold2)}
+.row button{padding:6px 12px;min-height:38px;font-size:13px}
+.top{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;background:linear-gradient(rgba(5,20,35,.8),transparent)}
+.top b{flex:1;color:#fff;font:800 15px Kufi}
+.top a{color:#fff;text-decoration:none;font:700 13px Taj;border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:6px 12px}
+.status{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:10;background:rgba(255,255,255,.92);color:var(--dk);font:800 14px Taj;padding:8px 14px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.25);white-space:nowrap}
+.status.ok{background:#16a34a;color:#fff}
+.start{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;color:#fff;background:radial-gradient(80% 60% at 50% 30%,#0369a1,#0c3b5e)}
+.start h1{font:700 28px/1.4 Reem}.start p{font:500 15.5px/1.8 Taj;max-width:420px;opacity:.92}
+.start button{font:800 17px Taj;color:#3b2a00;background:var(--gold2);border:0;border-radius:999px;padding:14px 26px;min-height:52px}
+.card{position:fixed;right:10px;top:110px;z-index:10;max-width:min(320px,80%);background:#fff;border-radius:14px;padding:10px 14px;border-right:5px solid var(--c1);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.card b{display:block;font:800 15px Kufi;color:var(--dk)}.card p{font:500 14px/1.6 Taj;color:#2a3f55;margin-top:3px}
+</style></head><body>
+<div id="ar"></div>
+<div class="top"><b>خريطة العالم العربي · واقع معزز</b><a href="index.html#p4">الملزمة</a></div>
+<div class="status" id="st" hidden>وجّه الكاميرا على صفحة الخريطة المطبوعة</div>
+<div class="card" id="cd" hidden><b></b><p></p></div>
+<div class="hud" hidden id="hud">
+  <div class="tabs" id="tabs"></div>
+  <div class="row">المبالغة الرأسية <input id="ex" type="range" min="0.5" max="6" step="0.1" value="2.5"><button id="spin">⟳ دوران</button><button id="lbl" class="on">الأسماء</button></div>
+</div>
+<div class="start" id="start"><h1>الخريطة تطلع من الورقة</h1>
+<p>افتح الملزمة على صفحة «خريطة العالم العربي تطلع من الورقة»، واضغط الزر، ثم وجّه الكاميرا عليها. اسحب بإصبع واحد للتدوير، وبإصبعين للتكبير، والمس أي مكان لتعرف معلومته.</p>
+<button id="go">شغّل الكاميرا</button></div>
+<script type="module">
+import * as THREE from 'three';
+import { buildMap, makeLabels } from './map.js';
+import { LAYERS } from './labels.js';
+const $ = s => document.querySelector(s);
+const preview = location.hash.includes('preview');
+const startLayer = (location.hash.slice(1).split('&')[0] in LAYERS) ? location.hash.slice(1).split('&')[0] : 'relief';
+const MAP_CY = 0.195, SCALE = 0.86 / 77.9;
+
+async function start() {
+  $('#start').hidden = true; $('#hud').hidden = false; $('#st').hidden = false;
+  let renderer, scene, camera, anchorGroup, mindar;
+  const container = $('#ar');
+  if (preview) {
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); renderer.setSize(innerWidth, innerHeight); container.appendChild(renderer.domElement);
+    renderer.setClearColor(0xf2efe8, 1);
+    scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.01, 100);
+    camera.position.set(0, -0.55, 1.45); camera.lookAt(0, 0.12, 0);
+    anchorGroup = new THREE.Group(); scene.add(anchorGroup);
+    const tl = new THREE.TextureLoader(); const page = new THREE.Mesh(new THREE.PlaneGeometry(1, 1.415), new THREE.MeshBasicMaterial({ map: await tl.loadAsync('target.png') }));
+    page.material.map.colorSpace = THREE.SRGBColorSpace; page.position.z = -0.002; anchorGroup.add(page);
+  } else {
+    const { MindARThree } = await import('./lib/mindar/mindar-image-three.prod.js');
+    mindar = new MindARThree({ container, imageTargetSrc: 'targets.mind', uiScanning: 'no', uiLoading: 'no', filterMinCF: 0.0001, filterBeta: 0.001 });
+    ({ renderer, scene, camera } = mindar);
+    const anchor = mindar.addAnchor(0); anchorGroup = anchor.group;
+    anchor.onTargetFound = () => { $('#st').textContent = 'تمام! حرّك الموبايل حول الورقة'; $('#st').classList.add('ok'); setTimeout(() => $('#st').hidden = true, 2000); };
+    anchor.onTargetLost = () => { $('#st').hidden = false; $('#st').classList.remove('ok'); $('#st').textContent = 'وجّه الكاميرا على صفحة الخريطة المطبوعة'; };
+  }
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x5a6878, 0.8));
+  const sun = new THREE.DirectionalLight(0xfff4e0, 1.4); sun.position.set(-1, 1.2, 2); scene.add(sun);
+  const map = await buildMap('');
+  const holder = new THREE.Group(); holder.position.set(0, MAP_CY, 0.004); holder.rotation.x = Math.PI / 2;
+  const spinG = new THREE.Group(); spinG.scale.setScalar(SCALE); spinG.add(map.group); holder.add(spinG); anchorGroup.add(holder);
+  map.setExag(2.5);
+  const labels = makeLabels(container, map, camera);
+  // واجهة
+  const tabs = $('#tabs');
+  tabs.innerHTML = Object.entries(LAYERS).map(([k, v]) => `<button data-l="${k}">${v.name}</button>`).join('');
+  async function setLayer(l) { tabs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.l === l)); await map.setLayer(l); labels.build(); $('#cd').hidden = true; }
+  tabs.onclick = e => { const b = e.target.closest('button'); if (b) setLayer(b.dataset.l); };
+  $('#ex').oninput = e => map.setExag(+e.target.value);
+  let spin = false, showL = true;
+  $('#spin').onclick = e => { spin = !spin; e.currentTarget.classList.toggle('on', spin); };
+  $('#lbl').onclick = e => { showL = !showL; labels.wrap.style.display = showL ? '' : 'none'; };
+  // لمس: سحب للتدوير، إصبعان للتكبير، نقرة للمعلومة
+  const pts = new Map(); let pinch0 = 0, scale0 = 1, moved = false;
+  const el = renderer.domElement; el.style.touchAction = 'none';
+  el.addEventListener('pointerdown', e => { pts.set(e.pointerId, [e.clientX, e.clientY]); moved = false; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); scale0 = spinG.scale.x / SCALE; } });
+  el.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return; const p = pts.get(e.pointerId), dx = e.clientX - p[0];
+    if (pts.size === 1) { if (Math.abs(dx) > 2) moved = true; spinG.rotation.y += dx * 0.01; }
+    pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 2) { moved = true; const [a, b] = [...pts.values()]; const s = Math.min(3, Math.max(0.5, scale0 * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch0)); spinG.scale.setScalar(SCALE * s); }
+  });
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  el.addEventListener('pointerup', e => {
+    pts.delete(e.pointerId); if (moved) return;
+    const r = el.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+    ray.setFromCamera(ndc, camera); const hit = ray.intersectObject(map.land)[0];
+    if (!hit) { $('#cd').hidden = true; return; }
+    const d = map.describe(map.infoAt(hit.uv)); $('#cd b').textContent = d.t; $('#cd p').textContent = d.s; $('#cd').hidden = false;
+  });
+  el.addEventListener('pointercancel', e => pts.delete(e.pointerId));
+  await setLayer(startLayer);
+  if (preview) { $('#st').hidden = true; }
+  else { try { await mindar.start(); } catch (err) { $('#st').textContent = 'ما قدرنا نشغّل الكاميرا: اسمح للمتصفح باستخدامها'; console.error(err); } }
+  renderer.setAnimationLoop(() => {
+    if (spin) spinG.rotation.y += 0.006;
+    renderer.render(scene, camera);
+    if (showL) { const vis = preview || anchorGroup.visible; labels.wrap.style.visibility = vis ? 'visible' : 'hidden'; if (vis) labels.update(30); }
+  });
+  window.__ready = true;
+}
+$('#go').onclick = start;
+if (preview) start();
+</script></body></html>

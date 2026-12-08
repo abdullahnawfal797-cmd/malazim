@@ -1,0 +1,9 @@
+@font-face{font-family:Kufi;src:url(fonts/noto-kufi-arabic-arabic-500-normal.woff2);font-weight:500;font-display:swap}
+@font-face{font-family:Kufi;src:url(fonts/noto-kufi-arabic-arabic-700-normal.woff2);font-weight:700;font-display:swap}
+@font-face{font-family:Kufi;src:url(fonts/noto-kufi-arabic-arabic-900-normal.woff2);font-weight:800 900;font-display:swap}
+@font-face{font-family:Reem;src:url(fonts/reem-kufi-arabic-700-normal.woff2);font-weight:700;font-display:swap}
+@font-face{font-family:Taj;src:url(fonts/tajawal-arabic-500-normal.woff2);font-weight:400 500;font-display:swap}
+@font-face{font-family:Taj;src:url(fonts/tajawal-latin-500-normal.woff2);font-weight:400 500;unicode-range:U+0000-00FF;font-display:swap}
+@font-face{font-family:Taj;src:url(fonts/tajawal-arabic-700-normal.woff2);font-weight:600 700;font-display:swap}
+@font-face{font-family:Taj;src:url(fonts/tajawal-latin-700-normal.woff2);font-weight:600 800;unicode-range:U+0000-00FF;font-display:swap}
+@font-face{font-family:Taj;src:url(fonts/tajawal-arabic-800-normal.woff2);font-weight:800;font-display:swap}
