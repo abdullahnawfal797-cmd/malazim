@@ -23,13 +23,23 @@ model-viewer{width:100%;height:min(62vh,560px);background:radial-gradient(90% 80
 .steps b{font:800 15px Kufi;color:var(--dk)}
 .load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 15px Taj;color:var(--dk)}
 .noar{display:none;margin-top:8px;background:#fffbea;border:1px solid #f6e4a6;border-radius:12px;padding:8px 12px;font:600 14.5px Taj}
-.hs{display:block;transform:translateY(-50%);pointer-events:none;--min-hotspot-opacity:0}
-.hs span{display:block;font:800 10.5px/1.3 Kufi;color:#fff;background:rgba(12,59,94,.88);border:1px solid rgba(255,255,255,.6);border-radius:8px;padding:2px 7px;white-space:nowrap;transform:translateY(-14px);box-shadow:0 2px 6px rgba(0,0,0,.3)}
-.hs span:after{content:"";position:absolute;left:50%;top:100%;width:2px;height:12px;background:rgba(255,255,255,.85);transform:translateX(-50%)}
-.hs.m span{background:rgba(110,62,22,.9)}.hs.s span,.hs.r span,.hs.w span{background:rgba(3,105,161,.9)}.hs.p span{background:rgba(180,40,40,.9)}
-.hs span{position:relative}
+
+.hs{display:block;pointer-events:auto;border:0;background:none;padding:0;cursor:pointer;--min-hotspot-opacity:0;transition:opacity .2s}
+.hs i{display:block;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid var(--k,#0c3b5e);box-shadow:0 1px 4px rgba(0,0,0,.45);margin:auto;transform:translateY(6px)}
+.hs span{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);font:800 10.5px/1.25 Kufi;color:#fff;background:var(--k,#0c3b5e);border-radius:7px;padding:2px 7px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.hs.m,.hs.pk,.hs.h{--k:#7a4a1e}.hs.d{--k:#6b2fa0}.hs.pl{--k:#3f7a2a}.hs.s,.hs.r{--k:#0369a1}.hs.p{--k:#b42828}.hs.k{--k:#444}.hs.z{--k:#9a5b00}
+.hs.off span{display:none}.hs.sel span{display:block!important;outline:2px solid #f6c445}.hs.sel i{background:#f6c445}
+.hs[data-visible="false"]{opacity:0;pointer-events:none}
 .nolab .hs{display:none}
 .tabs .lab{margin-inline-start:auto;background:#fff}
+.card{position:absolute;left:10px;right:10px;bottom:76px;background:rgba(255,255,255,.97);border-radius:16px;padding:12px 14px 12px;box-shadow:0 10px 30px rgba(0,0,0,.28);direction:rtl;text-align:right;border-top:4px solid var(--k,#0369a1);z-index:3}
+.card[hidden]{display:none}
+.card .t{display:flex;align-items:center;gap:8px}
+.card b{font:800 16px Kufi;color:#0c3b5e;flex:1}
+.card em{font:700 11.5px Taj;font-style:normal;color:#fff;background:var(--k,#0369a1);border-radius:6px;padding:1px 8px}
+.card p{font:500 14.5px/1.75 Taj;color:#223;margin-top:4px}
+.card .x{border:0;background:#eef3f7;border-radius:50%;width:30px;height:30px;font:700 15px Taj;color:#0c3b5e}
+.tip{position:absolute;top:10px;left:50%;transform:translateX(-50%);font:700 12.5px Taj;color:#0c3b5e;background:rgba(255,255,255,.9);border-radius:999px;padding:4px 12px;white-space:nowrap;pointer-events:none;direction:rtl}
 </style></head><body>
 <header class="top"><div class="in"><b>ضعها على طاولتك · واقع معزز</b><a href="index.html#p4">↩ الملزمة</a></div></header>
 <main>
@@ -37,6 +47,8 @@ model-viewer{width:100%;height:min(62vh,560px);background:radial-gradient(90% 80
  camera-controls touch-action="pan-y" shadow-intensity="1.2" shadow-softness="0.7" exposure="0.9" tone-mapping="neutral" environment-image="neutral" camera-orbit="0deg 50deg 2.7m" min-camera-orbit="auto 0deg auto" max-camera-orbit="auto 85deg 4m" interaction-prompt="none">
   <button slot="ar-button" class="arb">📱 ضعها على طاولتك</button>
   <div slot="progress-bar" class="load" id="ld">جارٍ تحميل المجسّم…</div>
+  <div class="tip">👆 المس أي نقطة لتعرف ما هي</div>
+  <div class="card" id="card" hidden><div class="t"><b id="ct"></b><em id="ck"></em><button class="x" id="cx">✕</button></div><p id="cp"></p></div>
 </model-viewer>
 <div class="tabs" id="tabs">
   <button data-l="relief" class="on">التضاريس</button><button data-l="political">الموقع والدول</button><button data-l="climate">الأقاليم المناخية</button><button data-l="water">الموارد المائية</button><button class="lab on" id="lab">🏷️ الأسماء</button>
@@ -52,16 +64,40 @@ model-viewer{width:100%;height:min(62vh,560px);background:radial-gradient(90% 80
 {
 const mv = document.getElementById('mv'), tabs = document.getElementById('tabs');
 const L = ['relief', 'political', 'climate', 'water'];
-let LB = null;
-const lbP = fetch('models/labels.json').then(r => r.json()).then(j => LB = j);
+let LB = null, INFO = {};
+const KIND = {m:'سلسلة جبلية',pk:'قمة جبلية',h:'هضبة / مرتفعات',d:'منخفض',pl:'سهل',c:'دولة عربية',s:'مسطح مائي',p:'مضيق / ممر مائي',k:'قارة',z:'إقليم مناخي',r:'نهر'};
+const lbP = Promise.all([fetch('models/labels.json').then(r => r.json()), fetch('models/info.json').then(r => r.json())]).then(([a, b]) => { LB = a; INFO = b; });
+const card = document.getElementById('card');
+let cur = 'relief';
+function show(t, k, b) {
+  mv.querySelectorAll('.hs.sel').forEach(e => e.classList.remove('sel')); b.classList.add('sel');
+  document.getElementById('ct').textContent = t; document.getElementById('ck').textContent = KIND[k] || '';
+  document.getElementById('cp').textContent = INFO[k === 'z' ? 'z:' + t : t] || '';
+  card.style.setProperty('--k', getComputedStyle(b).getPropertyValue('--k')); card.hidden = false;
+}
+document.getElementById('cx').onclick = () => { card.hidden = true; mv.querySelectorAll('.hs.sel').forEach(e => e.classList.remove('sel')); };
 async function hot(l) {
-  mv.querySelectorAll('.hs').forEach(e => e.remove()); await lbP;
+  cur = l; card.hidden = true; mv.querySelectorAll('.hs').forEach(e => e.remove()); await lbP;
   (LB[l] || []).forEach(([t, x, y, z, k], i) => {
-    const b = document.createElement('div'); b.className = 'hs ' + k; b.slot = 'hotspot-' + i;
-    b.dataset.position = `${x}m ${y}m ${z}m`; b.dataset.normal = '0m 1m 0m'; b.innerHTML = '<span dir="rtl"></span>'; b.firstChild.textContent = t;
+    const b = document.createElement('button'); b.className = 'hs ' + k; b.slot = 'hotspot-' + i;
+    b.dataset.position = `${x}m ${y}m ${z}m`; b.dataset.normal = '0m 1m 0m';
+    b.innerHTML = '<i></i><span dir="rtl"></span>'; b.lastChild.textContent = t.replace(/ ٤١٦٥م أعلى قمة| −٤٠٠م/, '');
+    b.onclick = e => { e.stopPropagation(); show(t, k, b); };
     mv.appendChild(b);
   });
 }
+// إخفاء الأسماء المتراكبة: تبقى النقطة، ويظهر الاسم الأهم فقط
+function declutter() {
+  const hs = [...mv.querySelectorAll('.hs')]; const boxes = [];
+  hs.forEach(h => h.classList.remove('off'));
+  hs.forEach(h => {
+    if (h.dataset.visible === 'false') return;
+    const r = h.lastChild.getBoundingClientRect(); if (!r.width) return;
+    const hit = boxes.some(o => r.left < o.right + 3 && r.right > o.left - 3 && r.top < o.bottom + 2 && r.bottom > o.top - 2);
+    if (hit && !h.classList.contains('sel')) h.classList.add('off'); else boxes.push(r);
+  });
+}
+setInterval(declutter, 200);
 function set(l) { if (!L.includes(l)) l = 'relief'; mv.src = 'models/' + l + '.glb'; hot(l); tabs.querySelectorAll('button[data-l]').forEach(b => b.classList.toggle('on', b.dataset.l === l)); }
 tabs.onclick = e => { const b = e.target.closest('button'); if (b && b.id === 'lab') { b.classList.toggle('on'); mv.classList.toggle('nolab'); return; } if (b) { set(b.dataset.l); history.replaceState(null, '', '#' + b.dataset.l); } };
 set(location.hash.slice(1));
