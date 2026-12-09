@@ -23,16 +23,23 @@ model-viewer{width:100%;height:min(62vh,560px);background:radial-gradient(90% 80
 .steps b{font:800 15px Kufi;color:var(--dk)}
 .load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 15px Taj;color:var(--dk)}
 .noar{display:none;margin-top:8px;background:#fffbea;border:1px solid #f6e4a6;border-radius:12px;padding:8px 12px;font:600 14.5px Taj}
+.hs{display:block;transform:translateY(-50%);pointer-events:none;--min-hotspot-opacity:0}
+.hs span{display:block;font:800 10.5px/1.3 Kufi;color:#fff;background:rgba(12,59,94,.88);border:1px solid rgba(255,255,255,.6);border-radius:8px;padding:2px 7px;white-space:nowrap;transform:translateY(-14px);box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.hs span:after{content:"";position:absolute;left:50%;top:100%;width:2px;height:12px;background:rgba(255,255,255,.85);transform:translateX(-50%)}
+.hs.m span{background:rgba(110,62,22,.9)}.hs.s span,.hs.r span,.hs.w span{background:rgba(3,105,161,.9)}.hs.p span{background:rgba(180,40,40,.9)}
+.hs span{position:relative}
+.nolab .hs{display:none}
+.tabs .lab{margin-inline-start:auto;background:#fff}
 </style></head><body>
 <header class="top"><div class="in"><b>ضعها على طاولتك · واقع معزز</b><a href="index.html#p4">↩ الملزمة</a></div></header>
 <main>
-<model-viewer id="mv" src="models/relief.glb" alt="خريطة العالم العربي المجسمة" ar ar-modes="webxr scene-viewer quick-look" ar-placement="floor" ar-scale="auto"
- camera-controls touch-action="pan-y" shadow-intensity="1" exposure="1" tone-mapping="neutral" camera-orbit="0deg 50deg 72%" interaction-prompt="none">
+<model-viewer dir="ltr" id="mv" src="models/relief.glb" alt="خريطة العالم العربي المجسمة" ar ar-modes="webxr scene-viewer quick-look" ar-placement="floor" ar-scale="auto"
+ camera-controls touch-action="pan-y" shadow-intensity="1.2" shadow-softness="0.7" exposure="0.9" tone-mapping="neutral" environment-image="neutral" camera-orbit="0deg 50deg 2.7m" min-camera-orbit="auto 0deg auto" max-camera-orbit="auto 85deg 4m" interaction-prompt="none">
   <button slot="ar-button" class="arb">📱 ضعها على طاولتك</button>
   <div slot="progress-bar" class="load" id="ld">جارٍ تحميل المجسّم…</div>
 </model-viewer>
 <div class="tabs" id="tabs">
-  <button data-l="relief" class="on">التضاريس</button><button data-l="political">الموقع والدول</button><button data-l="climate">الأقاليم المناخية</button><button data-l="water">الموارد المائية</button>
+  <button data-l="relief" class="on">التضاريس</button><button data-l="political">الموقع والدول</button><button data-l="climate">الأقاليم المناخية</button><button data-l="water">الموارد المائية</button><button class="lab on" id="lab">🏷️ الأسماء</button>
 </div>
 <p class="noar" id="noar">جهازك أو متصفحك لا يدعم وضع الطاولة. تقدر تدوّر المجسّم وتكبّره هنا بإصبعك، أو تستعمل الواقع المعزز على صفحة الخريطة المطبوعة.</p>
 <div class="steps">
@@ -45,8 +52,18 @@ model-viewer{width:100%;height:min(62vh,560px);background:radial-gradient(90% 80
 {
 const mv = document.getElementById('mv'), tabs = document.getElementById('tabs');
 const L = ['relief', 'political', 'climate', 'water'];
-function set(l) { if (!L.includes(l)) l = 'relief'; mv.src = 'models/' + l + '.glb'; tabs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.l === l)); }
-tabs.onclick = e => { const b = e.target.closest('button'); if (b) { set(b.dataset.l); history.replaceState(null, '', '#' + b.dataset.l); } };
+let LB = null;
+const lbP = fetch('models/labels.json').then(r => r.json()).then(j => LB = j);
+async function hot(l) {
+  mv.querySelectorAll('.hs').forEach(e => e.remove()); await lbP;
+  (LB[l] || []).forEach(([t, x, y, z, k], i) => {
+    const b = document.createElement('div'); b.className = 'hs ' + k; b.slot = 'hotspot-' + i;
+    b.dataset.position = `${x}m ${y}m ${z}m`; b.dataset.normal = '0m 1m 0m'; b.innerHTML = '<span dir="rtl"></span>'; b.firstChild.textContent = t;
+    mv.appendChild(b);
+  });
+}
+function set(l) { if (!L.includes(l)) l = 'relief'; mv.src = 'models/' + l + '.glb'; hot(l); tabs.querySelectorAll('button[data-l]').forEach(b => b.classList.toggle('on', b.dataset.l === l)); }
+tabs.onclick = e => { const b = e.target.closest('button'); if (b && b.id === 'lab') { b.classList.toggle('on'); mv.classList.toggle('nolab'); return; } if (b) { set(b.dataset.l); history.replaceState(null, '', '#' + b.dataset.l); } };
 set(location.hash.slice(1));
 mv.addEventListener('load', () => { const ld = document.getElementById('ld'); if (ld) ld.style.display = 'none'; window.__ready = true; });
 mv.addEventListener('ar-status', e => { if (e.detail.status === 'failed') document.getElementById('noar').style.display = 'block'; });

@@ -36,7 +36,7 @@ html,body{height:100%;overflow:hidden;background:#000;font-family:Taj,sans-serif
 <div class="card" id="cd" hidden><b></b><p></p></div>
 <div class="hud" hidden id="hud">
   <div class="tabs" id="tabs"></div>
-  <div class="row">المبالغة الرأسية <input id="ex" type="range" min="0.5" max="6" step="0.1" value="2.5"><button id="spin">⟳ دوران</button><button id="lbl" class="on">الأسماء</button></div>
+  <div class="row">المبالغة الرأسية <input id="ex" type="range" min="0.5" max="8" step="0.1" value="4.5"><button id="spin">⟳ دوران</button><button id="lbl" class="on">الأسماء</button></div>
 </div>
 <div class="start" id="start"><h1>الخريطة تطلع من الورقة</h1>
 <p>افتح الملزمة على صفحة «خريطة العالم العربي تطلع من الورقة»، واضغط الزر، ثم وجّه الكاميرا عليها. اسحب بإصبع واحد للتدوير، وبإصبعين للتكبير، والمس أي مكان لتعرف معلومته.</p>
@@ -76,7 +76,7 @@ async function start() {
   const map = await buildMap('');
   const holder = new THREE.Group(); holder.position.set(0, MAP_CY, 0.004); holder.rotation.x = Math.PI / 2;
   const spinG = new THREE.Group(); spinG.scale.setScalar(SCALE); spinG.add(map.group); holder.add(spinG); anchorGroup.add(holder);
-  map.setExag(2.5);
+  map.setExag(4.5);
   const labels = makeLabels(container, map, camera);
   // واجهة
   const tabs = $('#tabs');
