@@ -103,7 +103,16 @@ tabs.onclick = e => { const b = e.target.closest('button'); if (b && b.id === 'l
 set(location.hash.slice(1));
 mv.addEventListener('load', () => { const ld = document.getElementById('ld'); if (ld) ld.style.display = 'none'; window.__ready = true; });
 mv.addEventListener('ar-status', e => { if (e.detail.status === 'failed') document.getElementById('noar').style.display = 'block'; });
-setTimeout(() => { if (!mv.canActivateAR) document.getElementById('noar').style.display = 'block'; }, 2500);
+let XR = false;
+(navigator.xr ? navigator.xr.isSessionSupported('immersive-ar').catch(() => false) : Promise.resolve(false)).then(ok => {
+  XR = ok; if (!ok) return;
+  document.getElementById('noar').style.display = 'none';
+  // الواقع المعزز على الأرض بصفحتنا الخاصة: أسماء وتعريفات وإخفاء المتراكب داخل الكاميرا
+  const b = document.createElement('button'); b.className = 'arb'; b.textContent = '📱 ضعها على الأرض'; b.style.zIndex = 4;
+  b.onclick = () => location.href = 'floor.html#' + cur; mv.appendChild(b);
+  const old = mv.querySelector('[slot=ar-button]'); if (old) old.remove();
+});
+setTimeout(() => { if (!XR && !mv.canActivateAR) document.getElementById('noar').style.display = 'block'; }, 2500);
 }
 </script>
 </body></html>
